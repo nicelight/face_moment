@@ -1,7 +1,7 @@
 ---
 description: Canonical non-destructive procedure for deploying Face Moment to facecentral and accepting the public origin.
 status: active
-last_updated: 2026-10-30
+last_updated: 2026-10-31
 source_of_truth:
   - .memory-bank/runbooks/server-deployment.md
 ---
@@ -317,6 +317,42 @@ host timer. Its activation deletes expired diagnostic data according to the
 existing retention policy, so it belongs to the approved deployment window.
 
 ## Public acceptance
+
+### Payment readiness audit — 2026-10-31
+
+Read-only audit of running checkout `c479b99` and current purchase source/specs:
+
+- `photo_tariff` contains no row: paid quote/order cannot be calculated;
+  missing-tariff branch returns 503. The published 350 ₽ remains static copy.
+- Running backend has no `YOOKASSA_SHOP_ID`, `YOOKASSA_SECRET_KEY`,
+  `YOOKASSA_RETURN_URL` or receipt settings. Payment initiation fails closed
+  with 503 before provider IO. Optional tax-system code is not by itself mandatory.
+- Archive signing secret exists. There are no persisted photo orders in the
+  production database, so successful paid production use is not demonstrated.
+- `ARCHIVE_MAIL_HOST/FROM/USERNAME/PASSWORD` are absent. Additionally,
+  `compose.yaml` does not forward `ARCHIVE_MAIL_*` into backend: adding them
+  to the host `.env` alone will not configure archive-failure notification.
+  This affects failure notification, not successful payment initiation.
+- Public health returns 200. GET on the webhook path returns 405, consistent
+  with the registered POST-only handler; provider delivery was not exercised.
+- Merchant account activation, enabled card/SBP methods, receipt registration
+  and webhook subscriptions cannot be verified without access to the merchant
+  cabinet. Expected webhook URL:
+  `https://face-moment.ru/api/public/payments/yookassa`, events
+  `payment.succeeded` and `payment.canceled`.
+- Buyer documents still contain explicitly fictional seller data and draft
+  legal text. Replace them before merchant moderation/production activation.
+
+Source review found the accepted selection → quote → frozen order → ready ZIP
+→ provider redirect → server confirmation → signed download sequence present
+in client, backend and [purchase contract](../contracts/photo-purchase-api.md)/
+[Photo Orders](../domains/photo-orders.md). FT-014..016 retain prior independent
+development verification; no new complete production-payment claim is made.
+Fresh focused Node tests: 11/11 PASS (selection, free download, paid continuation).
+Backend integration/browser/provider suites were inspected but not rerun during
+this audit. External TEST card redirect/frozen receipt has historical evidence;
+real fiscal receipt and real-shop SBP remain unverified. No provider call,
+order creation, environment write, restart, payment or email send was performed.
 
 ### Verified buyer-information release — 2026-10-30
 
