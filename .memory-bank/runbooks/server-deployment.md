@@ -9,8 +9,11 @@ source_of_truth:
 
 ## Scope and boundaries
 
-This is the single procedure for deploying current application source to the
-central host `face-pc`. The public VPS edge is owned by the separate
+This procedure covers the existing central deployment on
+`face-pc:/opt/face-moment`. Confirm the live upstream before operating either
+host. The proposed container deployment and release process for nskserver
+are in the [nskserver runbook](nskserver-deployment.md).
+The public VPS edge is owned by the separate
 [VPS Caddy and FRP runbook](vps-caddy.md). Local proof is owned by the
 [local test deployment runbook](local-test-deployment.md).
 

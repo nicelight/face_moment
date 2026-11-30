@@ -10,8 +10,11 @@ source_of_truth:
 ## Scope and topology
 
 This runbook owns the public VPS (`46.8.200.99`) Caddy configuration and its
-interaction with FRP. It is called by [server deployment](server-deployment.md)
-and is not a guide for deploying application containers.
+interaction with FRP. The diagram below records the face-pc deployment
+topology. Confirm the active upstream and port ownership before any change.
+For a proposed application-only handover, follow the
+[nskserver cutover plan](nskserver-deployment.md#согласованный-cutover-и-public-acceptance).
+The [face-pc procedure](server-deployment.md) retains its verified history.
 
 ```text
 Visitor IP → VPS Caddy :443 → 127.0.0.1:18443 → FRP → face-pc :8443
