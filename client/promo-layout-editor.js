@@ -1,4 +1,4 @@
-import { createPromoCard, PROMO_COPY_TEXT } from "./promo-display.js";
+import { createPromoCard, PROMO_COPY_TEXT, PROMO_PUBLIC_HOST } from "./promo-display.js";
 import { PROMO_LAYOUT_KEY, PROMO_PARTS, readPromoLayout, promoElements, applyPromoLayout } from "./promo-layout.js";
 
 const labels = ["Фото 1", "Фото 2", "Фото 3", "Фото 4", "Текст", "QR-код"];
@@ -30,7 +30,7 @@ export function openPromoLayoutEditor({ onClose = () => {} } = {}) {
   root.setAttribute("role", "dialog");
   root.setAttribute("aria-modal", "true");
   root.setAttribute("aria-label", "Настройка экрана Promo");
-  const { card } = createPromoCard(document, [0, 1, 2, 3].map(sampleImage), "https://face-momet.ru");
+  const { card } = createPromoCard(document, [0, 1, 2, 3].map(sampleImage), `https://${PROMO_PUBLIC_HOST}`);
   root.append(card);
   const tools = document.createElement("div");
   tools.className = "promo-editor-tools";

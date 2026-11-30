@@ -470,7 +470,7 @@ def test_real_https_edge_warmed_native_cookie_origin_and_private_store(tmp_path)
                 subprocess.run(['docker','rm',extractor],check=True,capture_output=True)
             binary.chmod(0o755)
             config=Path('deploy/Caddyfile').read_text().replace('{\n','{\n\tadmin off\n\tauto_https disable_redirects\n\tskip_install_trust\n\tdefault_bind 127.0.0.1\n',1)
-            config=config.replace('https://localhost:8443',f'https://localhost:{edge_port}').replace(', https://{$FACE_MOMENT_PUBLIC_HOST:face-moment.ru}:8443','')
+            config=config.replace(':8443', f':{edge_port}')
             config=config.replace('backend:8000',f'127.0.0.1:{backend_port}').replace('realtime:8002',f'127.0.0.1:{realtime_port}')
             config_path=tmp_path/'Caddyfile';config_path.write_text(config)
             env={**os.environ,'XDG_DATA_HOME':str(tmp_path/'data'),'XDG_CONFIG_HOME':str(tmp_path/'config')}

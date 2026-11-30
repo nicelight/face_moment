@@ -1,4 +1,4 @@
-{$FACE_MOMENT_PUBLIC_HOST:face-moment.ru}, {$FACE_MOMENT_FRP_HOST:face-time.moment-studio.ru} {
+face-moment.ru, {$FACE_MOMENT_PUBLIC_HOST:face.moment-studio.ru}, {$FACE_MOMENT_FRP_HOST:face-time.moment-studio.ru} {
 	@frp path /~!frp
 
 	handle @frp {

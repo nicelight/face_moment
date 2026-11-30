@@ -10,10 +10,10 @@ source_of_truth:
 Это план для согласованного окна работ. Действующий маршрут и состояние
 production сначала подтвердить на месте. Процедура и проверенная история
 `face-pc:/opt/face-moment` находятся в [runbook face-pc](server-deployment.md).
-Публичный origin остаётся `https://face-moment.ru`, TLS завершается на VPS,
-приложение доступно VPS через FRP и внутренний Caddy на loopback. WSS
-`face-time.moment-studio.ru/~!frp` и административный SSH имеют прежнее
-назначение. [VPS Caddy и FRP](vps-caddy.md).
+Основной публичный адрес после смены домена — `https://face.moment-studio.ru`.
+TLS завершается на VPS, приложение доступно VPS через FRP и внутренний Caddy
+на loopback. Сохраните `https://face-moment.ru` как полноценный адрес
+приложения для уже выданных QR. [VPS Caddy и FRP](vps-caddy.md).
 
 ## Параметры установки на nskserver
 
@@ -26,9 +26,9 @@ Caddy передаёт `/~!frp` на frps). Старый WSS-хост
 установки в командах ниже используйте имя и пути этой службы; примеры
 подготовки отдельного клиента относятся к переносу.
 
-Проверка после обновления: проверьте `systemctl is-active face-moment-frpc`
+Проверка после обновления включает `systemctl is-active face-moment-frpc`
 на nskserver и HTTP 200 снаружи на `/site`, `/backend/healthz` и
-`/realtime/healthz` через `https://face-moment.ru`. Если локальный
+`/realtime/healthz` на обоих публичных доменах. Если локальный
 `127.0.0.1:8443` отвечает, а домен возвращает 502, проверьте журнал
 FRP-клиента и слушатель `127.0.0.1:18443` на VPS.
 
@@ -418,8 +418,9 @@ backend; для включённой почты требуется провер�
    за действующим клиентом. Сверьте совместимость версии с действующим frps.
    Установите unit с отдельными путями конфигурации и токена, выполните
    `sudo -n systemctl daemon-reload` и
-   `sudo -n -u frpc env FACE_MOMENT_PUBLIC_HOST=face-time.moment-studio.ru /usr/local/bin/frpc verify -c /etc/frp/frpc-face-moment-app.toml`.
+   `sudo -n -u frpc env FACE_MOMENT_PUBLIC_HOST=face-moment.ru /usr/local/bin/frpc verify -c /etc/frp/frpc-face-moment-app.toml`.
    Проверьте тот же путь в `ExecStart` и WSS-хост в `EnvironmentFile` unit.
+   Переменная с таким именем в шаблоне frpc задаёт адрес WSS-клиента.
    Держите unit остановленным до освобождения `:18443`.
 2. После локальной готовности финальной цели проверьте освобождение
    `:18443` на VPS. Остановка прежнего edge может снять listener по FRP
@@ -460,11 +461,13 @@ backend; для включённой почты требуется провер�
    проверьте сертификат без `-k`, HTML и assets, например:
 
    ```bash
-   for path in / /client1 /staff/login /backend/healthz /realtime/healthz; do
-     curl -fsS --max-time 10 "https://face-moment.ru$path" -o /dev/null
+   for host in face.moment-studio.ru face-moment.ru; do
+     for path in / /site /client1 /staff/login /backend/healthz /realtime/healthz; do
+       curl -fsS --max-time 10 "https://$host$path" -o /dev/null
+     done
+     curl -sS --max-time 10 -o /dev/null -w '%{http_code}\n' \
+       "https://$host/api/phone/session"
    done
-   curl -sS --max-time 10 -o /dev/null -w '%{http_code}\n' \
-     https://face-moment.ru/api/phone/session
    ```
 
    Ожидайте `401` для анонимной phone session. По текущему
@@ -502,6 +505,38 @@ backend; для включённой почты требуется провер�
    Обычное обновление сохраняет действующую конфигурацию VPS/FRP.
    Обновите ссылку на принятый SHA в журнале и конфигурацию timer до его
    возобновления. Сохраните прежний комплект для app rollback.
+
+## Смена публичного домена
+
+1. В `/srv/face-moment/shared/production.env` задайте
+   `FACE_MOMENT_PUBLIC_HOST=face.moment-studio.ru`. Поставьте Compose и
+   внутренний Caddyfile из одного релиза и пересоздайте `edge`. Внутренний
+   Caddy принимает `localhost`, `face.moment-studio.ru` и `face-moment.ru`.
+2. На VPS проверьте DNS и действительный TLS для обоих публичных доменов.
+   Направьте оба домена в тот же upstream `127.0.0.1:18443`, сохраняя
+   исходный HTTP Host, SNI `localhost` и перезапись X-Forwarded-For.
+   Оставьте на `face-moment.ru` маршрут `/~!frp` к frps на
+   `127.0.0.1:7000` и сохраните настройки WSS `face-moment-frpc.service`.
+   Публичное имя приложения и имя, используемое FRP-клиентом, настраиваются
+   независимо. Сверьте действующую конфигурацию VPS с [шаблоном](../../deploy/frp/vps/Caddyfile)
+   перед применением.
+3. Если `PHONE_PURCHASE_URL` указывает на прежнюю главную страницу Face
+   Moment, обновите его на `https://face.moment-studio.ru/`. Если значение
+   отсутствует, до проверки QR согласуйте и задайте целевой HTTPS-адрес для
+   QR/CTA. Сохраните согласованную стороннюю витрину, если она настроена.
+   При включённых платежах отдельно сверьте
+   `YOOKASSA_RETURN_URL` и зарегистрированный у провайдера webhook.
+4. Проверьте [public acceptance](#согласованный-cutover-и-public-acceptance)
+   на обоих доменах. С действующим QR старого домена проверьте `/q`,
+   `/phone` и phone session на том же домене. На киоске проверьте, что
+   новый QR результата строится от origin, где открыт киоск. QR в редакторе
+   дизайна всегда показывает `https://face.moment-studio.ru`.
+5. На каждом киоске проверьте «Текст Promo» в редакторе дизайна. Сохранённый
+   макет хранится в localStorage (`face-moment.promo-layout.v1`) отдельно
+   для каждого браузерного профиля и origin. Если свой текст содержит
+   `face-momet.ru` или `face-moment.ru`, замените только адрес и сохраните
+   дизайн. Если меняется origin самого киоска, проверьте раскладку и текст
+   на новом origin и перенесите нужные настройки.
 
 ## Возврат приложения и восстановление данных
 

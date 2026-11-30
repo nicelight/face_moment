@@ -2,7 +2,8 @@ import { applySavedPromoLayout } from "./promo-layout.js";
 import { promoDurationMs, readPromoSecondSlide } from "./promo-display-preferences.js";
 import { getDisplayRequestHeaders } from "./display-client-config.js";
 
-const PROMO_COPY = "Ваши фото можно скачать по QR коду или на сайте face-momet.ru";
+export const PROMO_PUBLIC_HOST = "face.moment-studio.ru";
+export const PROMO_COPY_TEXT = `Ваши фото можно скачать по QR коду или на сайте ${PROMO_PUBLIC_HOST}`;
 const MEDIA_PATH_PREFIX = "/api/promo/sessions/";
 const DISPLAY_CONFIG_PATH = "/api/promo/display/config";
 const DISPLAY_PATH_PREFIX = "/api/promo/sessions/";
@@ -15,7 +16,6 @@ const QR_VERSION = Object.freeze({
 const FORMAT_GENERATOR = 0x537;
 const FORMAT_MASK = 0x5412;
 
-export const PROMO_COPY_TEXT = PROMO_COPY;
 export const PROMO_FAILURE_REASONS = Object.freeze([
   "invalid_result",
   "media_failure",
@@ -1085,14 +1085,12 @@ export function createPromoCard(documentImpl, images, qrUrl) {
   card.className = "view-card promo-card";
   card.dataset.view = "result";
   const heading = documentImpl.createElement("h2");
-  heading.textContent = PROMO_COPY;
   const copyPanel = documentImpl.createElement("div");
   copyPanel.className = "promo-copy";
-  heading.textContent = "";
   for (const [className, text] of [
     ["promo-title", "Ваши фото можно скачать"],
     ["promo-instruction", " по QR коду или на сайте "],
-    ["promo-domain", "face-momet.ru"],
+    ["promo-domain", PROMO_PUBLIC_HOST],
   ]) {
     const span = documentImpl.createElement("span");
     span.className = className;

@@ -25,7 +25,8 @@ test('configuration editor saves, restores and applies local layout to a real re
   const open = () => page.getByRole('button', { name: 'Поправить расположение фоток' }).click();
   await open();
   await expect(page.locator('.promo-editable')).toHaveCount(6);
-  await expect(page.getByLabel('Текст Promo', { exact: true })).toHaveValue('Ваши фото можно скачать по QR коду или на сайте face-momet.ru');
+  await expect(page.getByLabel('Текст Promo', { exact: true })).toHaveValue('Ваши фото можно скачать по QR коду или на сайте face.moment-studio.ru');
+  await expect(page.locator('.promo-qr')).toHaveAttribute('data-qr-content', 'https://face.moment-studio.ru');
   const customText = '<strong>Сканируйте QR</strong>\nна face-momet.ru';
   await page.getByLabel('Текст Promo', { exact: true }).fill(customText);
   await expect.poll(() => page.locator('.promo-copy h2').evaluate(el => ({
@@ -77,11 +78,13 @@ test('configuration editor saves, restores and applies local layout to a real re
       qr_url: `${location.origin}/q?ticket=synthetic-layout`, qr_first_open_expires_at: '2099-01-01T00:00:00Z' } });
     const elements = [...container.querySelectorAll('[data-layout-part]')].map(el => ({ part: el.dataset.layoutPart, left: el.style.left, top: el.style.top, transform: el.style.transform }));
     const heading = container.querySelector('.promo-copy h2');
-    const rendered = { state: result.state, elements, text: heading.innerText, hasInjectedElement: Boolean(heading.querySelector('strong')) };
+    const rendered = { state: result.state, elements, text: heading.innerText, hasInjectedElement: Boolean(heading.querySelector('strong')),
+      qrUrl: container.querySelector('.promo-qr').getAttribute('data-qr-content') };
     container.remove();
     return rendered;
   });
   expect(applied.state).toBe('result');
+  expect(applied.qrUrl).toBe(`${origin}/q?ticket=synthetic-layout`);
   expect(applied.text).toBe(customText);
   expect(applied.hasInjectedElement).toBe(false);
   expect(applied.elements).toHaveLength(6);
@@ -99,9 +102,9 @@ test('configuration editor saves, restores and applies local layout to a real re
   }, storageKey);
   await page.reload();
   await open();
-  await expect(page.getByLabel('Текст Promo', { exact: true })).toHaveValue('Ваши фото можно скачать по QR коду или на сайте face-momet.ru');
+  await expect(page.getByLabel('Текст Promo', { exact: true })).toHaveValue('Ваши фото можно скачать по QR коду или на сайте face.moment-studio.ru');
   await expect(page.locator('.promo-copy .promo-title')).toHaveText('Ваши фото можно скачать');
-  await expect(page.locator('.promo-copy .promo-domain')).toHaveText('face-momet.ru');
+  await expect(page.locator('.promo-copy .promo-domain')).toHaveText('face.moment-studio.ru');
   await expect(page.locator('.promo-copy-override')).toBeHidden();
   await page.getByRole('button', { name: 'Отмена', exact: true }).click();
 

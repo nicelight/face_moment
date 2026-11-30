@@ -56,8 +56,8 @@ def test_edge_has_only_the_existing_backend_as_client_origin() -> None:
     assert "@site_pages path /staff /site /display /client1" in caddy
     assert "handle /" in caddy
     assert caddy.count("reverse_proxy backend:8000") >= 8
-    assert caddy.count("https://") == 2
-    assert "https://localhost:8443, https://{$FACE_MOMENT_PUBLIC_HOST:face-moment.ru}:8443 {" in caddy
+    assert "https://face-moment.ru:8443" in caddy
+    assert "https://{$FACE_MOMENT_PUBLIC_HOST:face.moment-studio.ru}:8443" in caddy
     assert "https://localhost:8443" in caddy
     assert "http://" not in caddy
     assert "websocket" not in caddy.lower()

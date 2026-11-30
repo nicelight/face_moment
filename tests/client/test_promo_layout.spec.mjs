@@ -26,7 +26,7 @@ for (const [width, height] of [[1920,1080], [1280,1024], [1080,1080], [1080,1920
       if (result.state !== 'result') throw new Error(JSON.stringify(result));
     });
     await expect(page.locator('.promo-photo-card')).toHaveCount(4);
-    await expect(page.locator('h2')).toHaveText('Ваши фото можно скачать по QR коду или на сайте face-momet.ru');
+    await expect(page.locator('h2')).toHaveText('Ваши фото можно скачать по QR коду или на сайте face.moment-studio.ru');
     await page.waitForTimeout(1200);
     const qrBefore = await page.locator('.promo-qr').boundingBox();
     if (width / height > 1.2) {

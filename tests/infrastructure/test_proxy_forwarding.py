@@ -21,7 +21,8 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from face_moment.promo.qr_continuation import PhonePublicRateLimiter
 
 ROOT = Path(__file__).resolve().parents[2]
-PUBLIC_HOST = "face-moment.ru"
+PUBLIC_HOST = "face.moment-studio.ru"
+LEGACY_HOST = "face-moment.ru"
 
 
 def _port() -> int:
@@ -37,6 +38,13 @@ def proxy_chain(tmp_path: Path):
 
     class Backend(BaseHTTPRequestHandler):
         def do_GET(self):
+            if self.path == "/~!frp" and self.headers.get("Upgrade") == "websocket":
+                self.send_response_only(101)
+                self.send_header("Connection", "Upgrade")
+                self.send_header("Upgrade", "websocket")
+                self.end_headers()
+                return
+
             result = {}
 
             async def observe(scope, receive, send):
@@ -83,8 +91,9 @@ def proxy_chain(tmp_path: Path):
         inner = inner.replace("{\n", "{\n" + options, 1)
         outer = (ROOT / "deploy/frp/vps/Caddyfile").read_text()
         first, rest = outer.split("\n", 1)
-        sites = first.removesuffix(" {").replace("}, ", f"}}:{outer_port}, ")
-        outer = "{\n" + options + "}\n" + sites + f":{outer_port} {{\n\ttls internal\n" + rest
+        sites = ", ".join(f"{site}:{outer_port}" for site in first.removesuffix(" {").split(", "))
+        outer = "{\n" + options + "}\n" + sites + " {\n\ttls internal\n" + rest
+        outer = outer.replace("127.0.0.1:7000", f"127.0.0.1:{backend.server_port}")
         outer = outer.replace("127.0.0.1:18443", f"127.0.0.1:{inner_port}")
         for name, config in (("inner", inner), ("outer", outer)):
             config_path = tmp_path / f"{name}.Caddyfile"
@@ -107,7 +116,7 @@ def proxy_chain(tmp_path: Path):
             connection._create_connection = lambda address, timeout, source_address: socket.create_connection(
                 ("127.0.0.1", port), timeout, source_address)
             try:
-                connection.request("GET", path, headers={"Host": host, "Origin": f"https://{PUBLIC_HOST}", **headers})
+                connection.request("GET", path, headers={"Host": host, "Origin": f"https://{host}", **headers})
                 response = connection.getresponse()
                 body = response.read()
                 return response.status, json.loads(body) if body else None
@@ -144,6 +153,14 @@ def test_photo_tariff_canonical_path_reaches_backend(proxy_chain):
     status, body = request(path="/api/serving/photo-tariff")
     assert status == 200
     assert body == {"ip": "127.0.0.2", "origin": f"https://{PUBLIC_HOST}", "browser_origin": f"https://{PUBLIC_HOST}"}
+
+
+def test_legacy_qr_host_and_frp_upgrade_survive_public_host_change(proxy_chain):
+    request, _ = proxy_chain
+    status, body = request(host=LEGACY_HOST, path="/q")
+    assert status == 200
+    assert body == {"ip": "127.0.0.2", "origin": f"https://{LEGACY_HOST}", "browser_origin": f"https://{LEGACY_HOST}"}
+    assert request(host=LEGACY_HOST, path="/~!frp", Connection="Upgrade", Upgrade="websocket")[0] == 101
 
 
 def test_public_origin_distinct_ip_budgets_and_spoof_rejection(proxy_chain):

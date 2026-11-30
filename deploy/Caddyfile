@@ -6,7 +6,8 @@
 	}
 }
 
-https://localhost:8443, https://{$FACE_MOMENT_PUBLIC_HOST:face-moment.ru}:8443 {
+# Keep the legacy HTTP Host routable for issued QR links.
+https://localhost:8443, https://face-moment.ru:8443, https://{$FACE_MOMENT_PUBLIC_HOST:face.moment-studio.ru}:8443 {
 	tls internal
 
 	@inventory_photo_upload_without_length {
